@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Signals — Fable 5 Trading Bot{% endblock %}
+{% block page_title %}Signal History{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="filters-bar">
+    <form method="get" action="/signals" class="filter-form">
+        <div class="filter-group">
+            <label for="symbol-filter">Symbol</label>
+            <input type="text" id="symbol-filter" name="symbol" value="{{ filter_symbol or '' }}"
+                   placeholder="e.g. AAPL" class="input-field">
+        </div>
+        <div class="filter-group">
+            <label for="limit-filter">Limit</label>
+            <select id="limit-filter" name="limit" class="input-field">
+                <option value="25" {% if request.args.get('limit') == '25' %}selected{% endif %}>25</option>
+                <option value="50" {% if request.args.get('limit', '50') == '50' %}selected{% endif %}>50</option>
+                <option value="100" {% if request.args.get('limit') == '100' %}selected{% endif %}>100</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="/signals" class="btn btn-secondary">Clear</a>
+    </form>
+</div>
+
+<!-- Signals Table -->
+<div class="card">
+    <div class="card-header">
+        <h3>All Signals {% if filter_symbol %}— {{ filter_symbol }}{% endif %}</h3>
+        <span class="badge">{{ signals|length }} results</span>
+    </div>
+    <div class="card-body">
+        {% if signals %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Symbol</th>
+                        <th>Signal</th>
+                        <th>Confidence</th>
+                        <th>Entry</th>
+                        <th>Stop-Loss</th>
+                        <th>Take-Profit</th>
+                        <th>R/R</th>
+                        <th>Timeframe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sig in signals %}
+                    <tr class="signal-row {{ sig.signal|lower }}-row" onclick="toggleReasoning(this)">
+                        <td class="time-cell">{{ sig.created_at }}</td>
+                        <td><strong>{{ sig.symbol }}</strong></td>
+                        <td>
+                            <span class="signal-badge {{ sig.signal|lower }}">
+                                {{ sig.signal }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: {{ sig.confidence * 100 }}%;
+                                     background: {% if sig.confidence > 0.7 %}var(--green){% elif sig.confidence > 0.4 %}var(--yellow){% else %}var(--red){% endif %}">
+                                </div>
+                                <span>{{ "%.0f"|format(sig.confidence * 100) }}%</span>
+                            </div>
+                        </td>
+                        <td>{% if sig.entry_price %}${{ "%.2f"|format(sig.entry_price) }}{% else %}—{% endif %}</td>
+                        <td class="negative">{% if sig.stop_loss %}${{ "%.2f"|format(sig.stop_loss) }}{% else %}—{% endif %}</td>
+                        <td class="positive">{% if sig.take_profit %}${{ "%.2f"|format(sig.take_profit) }}{% else %}—{% endif %}</td>
+                        <td>{% if sig.risk_reward_ratio %}{{ "%.1f"|format(sig.risk_reward_ratio) }}{% else %}—{% endif %}</td>
+                        <td>{{ sig.timeframe or '—' }}</td>
+                    </tr>
+                    <tr class="reasoning-row" style="display: none;">
+                        <td colspan="9">
+                            <div class="reasoning-content">
+                                <strong>AI Reasoning:</strong> {{ sig.reasoning or 'No reasoning provided' }}
+                                {% if sig.key_factors %}
+                                <br><strong>Key Factors:</strong> {{ sig.key_factors }}
+                                {% endif %}
+                                {% if sig.risks %}
+                                <br><strong>Risks:</strong> {{ sig.risks }}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📡</span>
+            <p>No signals found. {% if filter_symbol %}Try a different symbol or clear the filter.{% else %}Run the bot to generate signals.{% endif %}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleReasoning(row) {
+        const next = row.nextElementSibling;
+        if (next && next.classList.contains('reasoning-row')) {
+            next.style.display = next.style.display === 'none' ? 'table-row' : 'none';
+        }
+    }
+</script>
+{% endblock %}
