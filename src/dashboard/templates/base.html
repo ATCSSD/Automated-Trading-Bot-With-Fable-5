@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Automated Trading Bot Dashboard - AI-powered trading signals with Claude">
+    <title>{% block title %}Fable 5 Trading Bot{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">🤖</span>
+                <div>
+                    <h1>Fable 5</h1>
+                    <span class="logo-subtitle">Trading Bot</span>
+                </div>
+            </div>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">
+                <span class="nav-icon">📊</span> Dashboard
+            </a></li>
+            <li><a href="/signals" class="{% if request.path == '/signals' %}active{% endif %}">
+                <span class="nav-icon">📡</span> Signals
+            </a></li>
+            <li><a href="/portfolio" class="{% if request.path == '/portfolio' %}active{% endif %}">
+                <span class="nav-icon">💼</span> Portfolio
+            </a></li>
+            <li><a href="/backtest" class="{% if request.path == '/backtest' %}active{% endif %}">
+                <span class="nav-icon">🔬</span> Backtest
+            </a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="status-badge online">
+                <span class="status-dot"></span>
+                Bot Active
+            </div>
+            <p class="version">v1.0.0 — Claude AI</p>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="page-title">
+                <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+            </div>
+            <div class="top-bar-actions">
+                <span class="clock" id="live-clock"></span>
+            </div>
+        </header>
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script>
+        // Live clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', {
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

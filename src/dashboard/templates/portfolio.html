@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Portfolio — Fable 5 Trading Bot{% endblock %}
+{% block page_title %}Portfolio & Performance{% endblock %}
+
+{% block content %}
+<!-- Portfolio Stats -->
+<div class="stats-grid">
+    <div class="stat-card accent-green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-info">
+            <span class="stat-label">Total Value</span>
+            <span class="stat-value">${{ "%.2f"|format(portfolio.total_value|default(100000)) }}</span>
+        </div>
+    </div>
+    <div class="stat-card {% if portfolio.total_pnl|default(0) >= 0 %}accent-green{% else %}accent-red{% endif %}">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+            <span class="stat-label">Total P&L</span>
+            <span class="stat-value {% if portfolio.total_pnl|default(0) >= 0 %}positive{% else %}negative{% endif %}">
+                ${{ "%.2f"|format(portfolio.total_pnl|default(0)) }}
+                <small>({{ "%.2f"|format(portfolio.total_pnl_pct|default(0)) }}%)</small>
+            </span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+            <span class="stat-label">Win Rate</span>
+            <span class="stat-value">{{ "%.1f"|format(portfolio.win_rate|default(0)) }}%</span>
+        </div>
+    </div>
+    <div class="stat-card accent-red">
+        <div class="stat-icon">📉</div>
+        <div class="stat-info">
+            <span class="stat-label">Max Drawdown</span>
+            <span class="stat-value">{{ "%.2f"|format(portfolio.max_drawdown|default(0)) }}%</span>
+        </div>
+    </div>
+</div>
+
+<!-- Equity Chart -->
+<div class="card chart-card">
+    <div class="card-header">
+        <h3>Portfolio Equity Over Time</h3>
+    </div>
+    <div class="card-body">
+        <div id="portfolio-equity-chart" class="chart-container"></div>
+    </div>
+</div>
+
+<!-- Trade History -->
+<div class="card">
+    <div class="card-header">
+        <h3>Trade History</h3>
+        <span class="badge">{{ trades|length }} trades</span>
+    </div>
+    <div class="card-body">
+        {% if trades %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Opened</th>
+                        <th>Symbol</th>
+                        <th>Side</th>
+                        <th>Qty</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>P&L</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in trades %}
+                    <tr>
+                        <td class="time-cell">{{ trade.opened_at }}</td>
+                        <td><strong>{{ trade.symbol }}</strong></td>
+                        <td>
+                            <span class="signal-badge {{ trade.side }}">{{ trade.side|upper }}</span>
+                        </td>
+                        <td>{{ trade.qty }}</td>
+                        <td>{% if trade.entry_price %}${{ "%.2f"|format(trade.entry_price) }}{% else %}—{% endif %}</td>
+                        <td>{% if trade.exit_price %}${{ "%.2f"|format(trade.exit_price) }}{% else %}—{% endif %}</td>
+                        <td class="{{ 'positive' if (trade.pnl or 0) >= 0 else 'negative' }}">
+                            {% if trade.pnl is not none %}
+                            ${{ "%.2f"|format(trade.pnl) }}
+                            {% if trade.pnl_pct is not none %}
+                            <small>({{ "%.1f"|format(trade.pnl_pct) }}%)</small>
+                            {% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <span class="status-pill {{ trade.status }}">{{ trade.status }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📋</span>
+            <p>No trades recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    fetch('/api/portfolio-history')
+        .then(r => r.json())
+        .then(data => {
+            if (data.length > 0) {
+                const dates = data.map(d => d.created_at).reverse();
+                const values = data.map(d => d.total_value).reverse();
+                renderEquityChart('portfolio-equity-chart', dates, values);
+            } else {
+                document.getElementById('portfolio-equity-chart').innerHTML =
+                    '<div class="empty-state"><p>No portfolio history data yet.</p></div>';
+            }
+        });
+</script>
+{% endblock %}

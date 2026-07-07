@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Backtest — Fable 5 Trading Bot{% endblock %}
+{% block page_title %}Backtest Engine{% endblock %}
+
+{% block content %}
+<!-- Backtest Form -->
+<div class="card">
+    <div class="card-header">
+        <h3>Run Backtest</h3>
+    </div>
+    <div class="card-body">
+        <form id="backtest-form" class="backtest-form">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="bt-symbol">Symbol</label>
+                    <input type="text" id="bt-symbol" value="AAPL" class="input-field" placeholder="e.g. AAPL">
+                </div>
+                <div class="form-group">
+                    <label for="bt-period">Period</label>
+                    <select id="bt-period" class="input-field">
+                        <option value="3mo">3 Months</option>
+                        <option value="6mo" selected>6 Months</option>
+                        <option value="1y">1 Year</option>
+                        <option value="2y">2 Years</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary btn-lg" id="run-backtest-btn">
+                        🔬 Run Backtest
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Loading State -->
+<div id="backtest-loading" class="card" style="display: none;">
+    <div class="card-body">
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Running backtest... This may take a moment.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<div id="backtest-results" style="display: none;">
+    <!-- Result Stats -->
+    <div class="stats-grid">
+        <div class="stat-card" id="bt-return-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-info">
+                <span class="stat-label">Total Return</span>
+                <span class="stat-value" id="bt-return">—</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-info">
+                <span class="stat-label">Win Rate</span>
+                <span class="stat-value" id="bt-winrate">—</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-info">
+                <span class="stat-label">Total Trades</span>
+                <span class="stat-value" id="bt-trades">—</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📉</div>
+            <div class="stat-info">
+                <span class="stat-label">Max Drawdown</span>
+                <span class="stat-value" id="bt-drawdown">—</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Strategy vs Buy & Hold</h3>
+        </div>
+        <div class="card-body">
+            <div class="comparison-grid">
+                <div class="comparison-item">
+                    <span class="comparison-label">Strategy Return</span>
+                    <span class="comparison-value" id="bt-strat-return">—</span>
+                </div>
+                <div class="comparison-vs">VS</div>
+                <div class="comparison-item">
+                    <span class="comparison-label">Buy & Hold Return</span>
+                    <span class="comparison-value" id="bt-bh-return">—</span>
+                </div>
+            </div>
+            <div id="bt-verdict" class="verdict"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('backtest-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const symbol = document.getElementById('bt-symbol').value.toUpperCase();
+        const period = document.getElementById('bt-period').value;
+        const btn = document.getElementById('run-backtest-btn');
+
+        // Show loading
+        btn.disabled = true;
+        btn.textContent = '⏳ Running...';
+        document.getElementById('backtest-loading').style.display = 'block';
+        document.getElementById('backtest-results').style.display = 'none';
+
+        try {
+            const response = await fetch('/api/run-backtest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ symbol, period }),
+            });
+
+            const result = await response.json();
+
+            if (result.error) {
+                alert('Backtest failed: ' + result.error);
+                return;
+            }
+
+            // Populate results
+            const returnPct = result.total_return_pct;
+            const returnColor = returnPct >= 0 ? 'positive' : 'negative';
+
+            document.getElementById('bt-return').innerHTML =
+                `<span class="${returnColor}">${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%</span>`;
+            document.getElementById('bt-winrate').textContent = `${result.win_rate.toFixed(1)}%`;
+            document.getElementById('bt-trades').textContent = result.total_trades;
+            document.getElementById('bt-drawdown').textContent = `${result.max_drawdown.toFixed(2)}%`;
+
+            document.getElementById('bt-strat-return').innerHTML =
+                `<span class="${returnColor}">${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%</span>`;
+            document.getElementById('bt-bh-return').innerHTML =
+                `<span class="${result.buy_hold_return_pct >= 0 ? 'positive' : 'negative'}">`
+                + `${result.buy_hold_return_pct >= 0 ? '+' : ''}${result.buy_hold_return_pct.toFixed(2)}%</span>`;
+
+            const outperformed = returnPct > result.buy_hold_return_pct;
+            document.getElementById('bt-verdict').innerHTML = outperformed
+                ? `<span class="positive">✅ Strategy outperformed buy & hold by ${(returnPct - result.buy_hold_return_pct).toFixed(2)}%</span>`
+                : `<span class="negative">❌ Strategy underperformed buy & hold by ${(result.buy_hold_return_pct - returnPct).toFixed(2)}%</span>`;
+
+            document.getElementById('backtest-results').style.display = 'block';
+
+        } catch (err) {
+            alert('Error running backtest: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔬 Run Backtest';
+            document.getElementById('backtest-loading').style.display = 'none';
+        }
+    });
+</script>
+{% endblock %}

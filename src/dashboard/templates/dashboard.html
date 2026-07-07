@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Fable 5 Trading Bot{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon portfolio-icon">💰</div>
+        <div class="stat-info">
+            <span class="stat-label">Portfolio Value</span>
+            <span class="stat-value">${{ "%.2f"|format(portfolio.total_value|default(100000)) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon cash-icon">💵</div>
+        <div class="stat-info">
+            <span class="stat-label">Available Cash</span>
+            <span class="stat-value">${{ "%.2f"|format(portfolio.cash|default(100000)) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon signals-icon">📡</div>
+        <div class="stat-info">
+            <span class="stat-label">Total Signals</span>
+            <span class="stat-value">{{ stats.total_signals|default(0) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon trades-icon">📈</div>
+        <div class="stat-info">
+            <span class="stat-label">Open Trades</span>
+            <span class="stat-value">{{ stats.open_trades|default(0) }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="charts-row">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3>Portfolio Equity Curve</h3>
+        </div>
+        <div class="card-body">
+            <div id="equity-chart" class="chart-container"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div class="two-col-grid">
+    <!-- Recent Signals -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Recent Signals</h3>
+            <a href="/signals" class="btn-link">View All →</a>
+        </div>
+        <div class="card-body">
+            {% if signals %}
+            <div class="signal-feed">
+                {% for signal in signals[:8] %}
+                <div class="signal-item signal-{{ signal.signal|lower }}">
+                    <div class="signal-badge {{ signal.signal|lower }}">{{ signal.signal }}</div>
+                    <div class="signal-details">
+                        <span class="signal-symbol">{{ signal.symbol }}</span>
+                        <span class="signal-confidence">{{ "%.0f"|format(signal.confidence * 100) }}% confidence</span>
+                    </div>
+                    <div class="signal-meta">
+                        {% if signal.entry_price %}
+                        <span class="signal-price">${{ "%.2f"|format(signal.entry_price) }}</span>
+                        {% endif %}
+                        <span class="signal-time">{{ signal.created_at }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">📡</span>
+                <p>No signals yet. Run the bot to generate signals.</p>
+                <code>python main.py --once</code>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Open Positions -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Open Positions</h3>
+        </div>
+        <div class="card-body">
+            {% if portfolio.positions %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Qty</th>
+                        <th>Entry</th>
+                        <th>Current</th>
+                        <th>P&L</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pos in portfolio.positions %}
+                    <tr>
+                        <td><strong>{{ pos.symbol }}</strong></td>
+                        <td>{{ pos.qty }}</td>
+                        <td>${{ "%.2f"|format(pos.avg_entry) }}</td>
+                        <td>${{ "%.2f"|format(pos.current_price) }}</td>
+                        <td class="{{ 'positive' if pos.pnl > 0 else 'negative' }}">
+                            ${{ "%.2f"|format(pos.pnl) }}
+                            <small>({{ "%.1f"|format(pos.pnl_pct) }}%)</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">💼</span>
+                <p>No open positions.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Daily Events Row -->
+<div class="card event-card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>Daily Events & Sentiment Feed</h3>
+        <span class="badge">polymarket, sec, fed, bloomberg, bbc, x/twitter</span>
+    </div>
+    <div class="card-body">
+        {% if events %}
+        <div class="event-feed">
+            {% for event in events %}
+            <div class="event-item sentiment-{{ event.sentiment }}">
+                <div class="event-source-badge">{{ event.source }}</div>
+                <div class="event-details">
+                    <h4 class="event-title">
+                        {{ event.title }}
+                        {% if event.symbol %}
+                        <span class="event-symbol-badge">{{ event.symbol }}</span>
+                        {% endif %}
+                    </h4>
+                    {% if event.content %}
+                    <p class="event-content">{{ event.content }}</p>
+                    {% endif %}
+                </div>
+                <div class="event-meta">
+                    <span class="sentiment-pill {{ event.sentiment }}">{{ event.sentiment|upper }}</span>
+                    {% if event.url %}
+                    <a href="{{ event.url }}" target="_blank" class="event-link">Link ↗</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📰</span>
+            <p>No daily events recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Fetch and render equity chart
+    fetch('/api/portfolio-history')
+        .then(r => r.json())
+        .then(data => {
+            if (data.length > 0) {
+                const dates = data.map(d => d.created_at).reverse();
+                const values = data.map(d => d.total_value).reverse();
+                renderEquityChart('equity-chart', dates, values);
+            } else {
+                document.getElementById('equity-chart').innerHTML =
+                    '<div class="empty-state"><span class="empty-icon">📈</span><p>No data yet. Run the bot to start tracking equity.</p></div>';
+            }
+        });
+
+    // Auto-refresh every 30 seconds
+    setInterval(() => { location.reload(); }, 30000);
+</script>
+{% endblock %}
