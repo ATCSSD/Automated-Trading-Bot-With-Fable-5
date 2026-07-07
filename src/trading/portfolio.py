@@ -21,6 +21,11 @@ class Position:
     current_price: float = 0.0
     side: str = "long"  # long or short
     opened_at: datetime = field(default_factory=datetime.now)
+    highest_price: float = 0.0
+    scaled_out: bool = False
+    break_even_active: bool = False
+    stop_loss: Optional[float] = None
+    take_profit: Optional[float] = None
 
     @property
     def market_value(self) -> float:
@@ -112,6 +117,7 @@ class Portfolio:
                 avg_entry_price=price,
                 current_price=price,
                 side=side,
+                highest_price=price,
             )
 
         self.cash -= cost
@@ -163,10 +169,13 @@ class Portfolio:
         return pnl
 
     def update_prices(self, prices: dict[str, float]):
-        """Update current prices for all positions."""
+        """Update current prices for all positions and track peak prices."""
         for symbol, price in prices.items():
             if symbol in self.positions:
-                self.positions[symbol].current_price = price
+                pos = self.positions[symbol]
+                pos.current_price = price
+                if price > pos.highest_price:
+                    pos.highest_price = price
 
         self.equity_history.append((datetime.now(), self.total_value))
 

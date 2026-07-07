@@ -44,6 +44,12 @@ TAKE_PROFIT_PCT = float(os.getenv("TAKE_PROFIT_PCT", "6"))
 MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.6"))
 MAX_DRAWDOWN_PCT = float(os.getenv("MAX_DRAWDOWN_PCT", "5"))
 
+# Advanced Risk Settings
+RISK_PROFILE = os.getenv("RISK_PROFILE", "conservative").lower()  # conservative | aggressive
+TRAILING_STOP_PCT = float(os.getenv("TRAILING_STOP_PCT", "1.5"))
+SCALE_OUT_PCT = float(os.getenv("SCALE_OUT_PCT", "3.0"))
+SCALE_IN_PCT = float(os.getenv("SCALE_IN_PCT", "1.5"))
+
 # ── Dashboard ─────────────────────────────────────────────────────────
 DASHBOARD_PORT = int(os.getenv("DASHBOARD_PORT", "5000"))
 DASHBOARD_HOST = os.getenv("DASHBOARD_HOST", "0.0.0.0")

@@ -164,8 +164,9 @@ class Backtester:
 
                 # Execute signal
                 if signal["signal"] == "BUY" and symbol not in portfolio.positions:
-                    # Buy with 10% of portfolio
-                    position_value = portfolio.total_value * 0.10
+                    # Sizing based on risk profile
+                    alloc_pct = 0.02 if getattr(settings, "RISK_PROFILE", "conservative") == "conservative" else 0.15
+                    position_value = portfolio.total_value * alloc_pct
                     qty = int(position_value / current_price)
                     if qty > 0:
                         portfolio.open_position(symbol, qty, current_price)
@@ -178,15 +179,50 @@ class Backtester:
                 pos = portfolio.positions[symbol]
                 pnl_pct = pos.unrealized_pnl_pct
 
-                # Stop-loss
-                if pnl_pct <= -settings.STOP_LOSS_PCT:
-                    portfolio.close_position(symbol, current_price)
-                    logger.debug(f"Stop-loss triggered at {pnl_pct:.1f}%")
+                # A. Scale-out profit target (take 50% profit, set stop to break-even)
+                if not pos.scaled_out and pnl_pct >= getattr(settings, "SCALE_OUT_PCT", 3.0):
+                    logger.info(f"   [SCALE-OUT] Booking 50% profit at +{pnl_pct:.2f}%")
+                    portfolio.close_position(symbol, current_price, qty=pos.qty * 0.5)
+                    pos.scaled_out = True
+                    pos.break_even_active = True
+                    pos.highest_price = current_price
 
-                # Take-profit
-                elif pnl_pct >= settings.TAKE_PROFIT_PCT:
+                # B. Trailing Stop-Loss check
+                drop_from_peak = ((pos.highest_price - current_price) / pos.highest_price) * 100
+                trailing_limit = getattr(settings, "TRAILING_STOP_PCT", 1.5)
+
+                # C. Stop-Loss Trigger (either trailing stop or break-even stop)
+                is_stop_triggered = False
+                stop_reason = ""
+
+                if pos.break_even_active and current_price <= pos.avg_entry_price:
+                    is_stop_triggered = True
+                    stop_reason = f"Break-even stop triggered at ${current_price:.2f}"
+                elif drop_from_peak >= trailing_limit:
+                    is_stop_triggered = True
+                    stop_reason = f"Trailing stop triggered: dropped {drop_from_peak:.2f}% from peak ${pos.highest_price:.2f}"
+
+                # D. Scale-in (DCA backup buy) if price dips but remains positive
+                elif not pos.break_even_active and pnl_pct <= -getattr(settings, "SCALE_IN_PCT", 1.5):
+                    if getattr(pos, "scaled_in", False) is False:
+                        # scale in with 50% of original position value
+                        alloc_pct = 0.02 if getattr(settings, "RISK_PROFILE", "conservative") == "conservative" else 0.15
+                        backup_value = portfolio.total_value * alloc_pct * 0.5
+                        backup_qty = int(backup_value / current_price)
+                        if backup_qty > 0:
+                            logger.info(f"   [SCALE-IN BACKUP] Averaging down on dip of {pnl_pct:.2f}% at ${current_price:.2f}")
+                            portfolio.open_position(symbol, backup_qty, current_price)
+                            pos.scaled_in = True
+
+                # E. Execute exit
+                if is_stop_triggered:
                     portfolio.close_position(symbol, current_price)
-                    logger.debug(f"Take-profit triggered at {pnl_pct:.1f}%")
+                    logger.info(f"   [STOP EXIT] {stop_reason}")
+
+                # F. Final static take-profit fallback
+                elif pnl_pct >= getattr(settings, "TAKE_PROFIT_PCT", 6.0):
+                    portfolio.close_position(symbol, current_price)
+                    logger.info(f"   [PROFIT EXIT] Take-profit hit at +{pnl_pct:.2f}%")
 
         # Close any remaining positions at last price
         last_price = float(df.iloc[-1]["close"])

@@ -33,11 +33,22 @@ class RiskManager:
     """Validates and adjusts trading signals based on risk rules."""
 
     def __init__(self):
-        self.max_position_pct = settings.MAX_POSITION_PCT
-        self.max_exposure_pct = settings.MAX_EXPOSURE_PCT
-        self.stop_loss_pct = settings.STOP_LOSS_PCT
-        self.take_profit_pct = settings.TAKE_PROFIT_PCT
-        self.min_confidence = settings.MIN_CONFIDENCE
+        self.profile = getattr(settings, "RISK_PROFILE", "conservative")
+        
+        # Apply profile constraints
+        if self.profile == "conservative":
+            self.max_position_pct = 2.0
+            self.max_exposure_pct = 30.0
+            self.stop_loss_pct = 1.5
+            self.take_profit_pct = 4.5
+            self.min_confidence = 0.75
+        else:  # aggressive
+            self.max_position_pct = 15.0
+            self.max_exposure_pct = 70.0
+            self.stop_loss_pct = 5.0
+            self.take_profit_pct = 15.0
+            self.min_confidence = 0.60
+
         self.max_drawdown_pct = settings.MAX_DRAWDOWN_PCT
 
         # State tracking

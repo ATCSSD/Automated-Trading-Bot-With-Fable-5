@@ -139,6 +139,7 @@ class TestRiskManager:
             mock_settings.TAKE_PROFIT_PCT = 6.0
             mock_settings.MIN_CONFIDENCE = 0.6
             mock_settings.MAX_DRAWDOWN_PCT = 5.0
+            mock_settings.RISK_PROFILE = "conservative"
 
             rm = RiskManager()
 
@@ -162,6 +163,7 @@ class TestRiskManager:
             mock_settings.TAKE_PROFIT_PCT = 6.0
             mock_settings.MIN_CONFIDENCE = 0.6
             mock_settings.MAX_DRAWDOWN_PCT = 5.0
+            mock_settings.RISK_PROFILE = "conservative"
 
             rm = RiskManager()
 
@@ -184,6 +186,7 @@ class TestRiskManager:
             mock_settings.TAKE_PROFIT_PCT = 6.0
             mock_settings.MIN_CONFIDENCE = 0.6
             mock_settings.MAX_DRAWDOWN_PCT = 5.0
+            mock_settings.RISK_PROFILE = "conservative"
 
             rm = RiskManager()
 
@@ -206,6 +209,7 @@ class TestRiskManager:
             mock_settings.TAKE_PROFIT_PCT = 6.0
             mock_settings.MIN_CONFIDENCE = 0.6
             mock_settings.MAX_DRAWDOWN_PCT = 5.0
+            mock_settings.RISK_PROFILE = "conservative"
 
             rm = RiskManager()
 
@@ -230,6 +234,7 @@ class TestRiskManager:
             mock_settings.TAKE_PROFIT_PCT = 6.0
             mock_settings.MIN_CONFIDENCE = 0.6
             mock_settings.MAX_DRAWDOWN_PCT = 5.0
+            mock_settings.RISK_PROFILE = "conservative"
 
             rm = RiskManager()
 
@@ -297,6 +302,32 @@ class TestPortfolio:
 
         # Exposure = (10 * 150) / 100000 * 100 = 1.5%
         assert abs(p.exposure_pct - 1.5) < 0.1
+
+    def test_highest_price_tracking(self):
+        from src.trading.portfolio import Portfolio
+
+        p = Portfolio(initial_cash=100000)
+        p.open_position("AAPL", qty=10, price=150.0)
+        assert p.positions["AAPL"].highest_price == 150.0
+
+        p.update_prices({"AAPL": 155.0})
+        assert p.positions["AAPL"].highest_price == 155.0
+
+        # Price drops, peak should remain 155
+        p.update_prices({"AAPL": 152.0})
+        assert p.positions["AAPL"].highest_price == 155.0
+
+    def test_partial_position_closure(self):
+        from src.trading.portfolio import Portfolio
+
+        p = Portfolio(initial_cash=100000)
+        p.open_position("AAPL", qty=10, price=150.0)
+        pnl = p.close_position("AAPL", price=160.0, qty=5)
+
+        assert pnl == 50.0  # (160 - 150) * 5
+        assert p.positions["AAPL"].qty == 5
+        assert p.cash == 99300.0  # 98500 + (5 * 160)
+
 
     def test_metrics(self):
         from src.trading.portfolio import Portfolio
