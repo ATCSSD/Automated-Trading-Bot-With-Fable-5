@@ -44,30 +44,30 @@ class BacktestResult:
     def summary(self) -> str:
         """Human-readable backtest summary."""
         lines = [
-            f"\n{'═' * 60}",
-            f"  BACKTEST RESULTS — {self.symbol} ({self.period})",
-            f"  {self.start_date} → {self.end_date}",
-            f"{'═' * 60}",
+            f"\n{'=' * 60}",
+            f"  BACKTEST RESULTS -- {self.symbol} ({self.period})",
+            f"  {self.start_date} -> {self.end_date}",
+            f"{'=' * 60}",
             f"  Initial Capital:    ${self.initial_capital:,.2f}",
             f"  Final Value:        ${self.final_value:,.2f}",
             f"  Total Return:       ${self.total_return:,.2f} ({self.total_return_pct:+.2f}%)",
             f"  Buy & Hold Return:  ${self.buy_hold_return:,.2f} ({self.buy_hold_return_pct:+.2f}%)",
-            f"{'─' * 60}",
+            f"{'-' * 60}",
             f"  Total Trades:       {self.total_trades}",
             f"  Winning Trades:     {self.winning_trades}",
             f"  Losing Trades:      {self.losing_trades}",
             f"  Win Rate:           {self.win_rate:.1f}%",
             f"  Max Drawdown:       {self.max_drawdown:.2f}%",
-            f"{'═' * 60}",
+            f"{'=' * 60}",
         ]
 
         # Strategy vs buy-and-hold comparison
         if self.total_return_pct > self.buy_hold_return_pct:
-            lines.append(f"  ✅ Strategy OUTPERFORMED buy-and-hold by {self.total_return_pct - self.buy_hold_return_pct:.2f}%")
+            lines.append(f"  [OK] Strategy OUTPERFORMED buy-and-hold by {self.total_return_pct - self.buy_hold_return_pct:.2f}%")
         else:
-            lines.append(f"  ❌ Strategy UNDERPERFORMED buy-and-hold by {self.buy_hold_return_pct - self.total_return_pct:.2f}%")
+            lines.append(f"  [X] Strategy UNDERPERFORMED buy-and-hold by {self.buy_hold_return_pct - self.total_return_pct:.2f}%")
 
-        lines.append(f"{'═' * 60}\n")
+        lines.append(f"{'=' * 60}\n")
         return "\n".join(lines)
 
     def to_dict(self) -> dict:

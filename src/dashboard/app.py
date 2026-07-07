@@ -31,6 +31,7 @@ def create_app(bot=None):
         open_trades = db.get_open_trades()
         portfolio_history = db.get_portfolio_history(limit=30)
         stats = db.get_stats_summary()
+        daily_events = db.get_recent_daily_events(limit=15)
 
         # Get portfolio info from bot if available
         portfolio_info = {}
@@ -66,6 +67,7 @@ def create_app(bot=None):
             open_trades=open_trades,
             portfolio=portfolio_info,
             stats=stats,
+            events=daily_events,
             now=datetime.now(),
         )
 
@@ -130,6 +132,14 @@ def create_app(bot=None):
     def api_stats():
         """API: Get summary stats."""
         return jsonify(db.get_stats_summary())
+
+    @app.route("/api/daily-events")
+    def api_daily_events():
+        """API: Get daily external events."""
+        limit = int(request.args.get("limit", 50))
+        symbol = request.args.get("symbol")
+        events = db.get_recent_daily_events(limit=limit, symbol=symbol)
+        return jsonify(events)
 
     @app.route("/api/portfolio-history")
     def api_portfolio_history():

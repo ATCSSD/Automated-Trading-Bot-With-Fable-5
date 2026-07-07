@@ -66,40 +66,48 @@ class MarketSnapshot:
         ]
 
         if self.sma_20 is not None:
-            lines.append(f"SMA(20): ${self.sma_20:.2f}  |  SMA(50): ${self.sma_50:.2f}  |  SMA(200): ${self.sma_200:.2f}")
+            sma_50_str = f"${self.sma_50:.2f}" if self.sma_50 is not None else "N/A"
+            sma_200_str = f"${self.sma_200:.2f}" if self.sma_200 is not None else "N/A"
+            lines.append(f"SMA(20): ${self.sma_20:.2f}  |  SMA(50): {sma_50_str}  |  SMA(200): {sma_200_str}")
             # Trend signals
             if self.current_price > self.sma_20:
-                lines.append("  → Price ABOVE SMA(20) — short-term bullish")
+                lines.append("  -> Price ABOVE SMA(20) -- short-term bullish")
             else:
-                lines.append("  → Price BELOW SMA(20) — short-term bearish")
-            if self.sma_50 and self.sma_200:
+                lines.append("  -> Price BELOW SMA(20) -- short-term bearish")
+            if self.sma_50 is not None and self.sma_200 is not None:
                 if self.sma_50 > self.sma_200:
-                    lines.append("  → Golden Cross (SMA50 > SMA200) — bullish trend")
+                    lines.append("  -> Golden Cross (SMA50 > SMA200) -- bullish trend")
                 else:
-                    lines.append("  → Death Cross (SMA50 < SMA200) — bearish trend")
+                    lines.append("  -> Death Cross (SMA50 < SMA200) -- bearish trend")
 
         if self.ema_12 is not None:
-            lines.append(f"EMA(12): ${self.ema_12:.2f}  |  EMA(26): ${self.ema_26:.2f}")
+            ema_26_str = f"${self.ema_26:.2f}" if self.ema_26 is not None else "N/A"
+            lines.append(f"EMA(12): ${self.ema_12:.2f}  |  EMA(26): {ema_26_str}")
 
         if self.rsi_14 is not None:
             rsi_label = "OVERSOLD" if self.rsi_14 < 30 else "OVERBOUGHT" if self.rsi_14 > 70 else "NEUTRAL"
-            lines.append(f"RSI(14): {self.rsi_14:.1f} — {rsi_label}")
+            lines.append(f"RSI(14): {self.rsi_14:.1f} -- {rsi_label}")
 
         if self.macd is not None:
+            sig_str = f"{self.macd_signal:.4f}" if self.macd_signal is not None else "N/A"
+            hist_str = f"{self.macd_histogram:.4f}" if self.macd_histogram is not None else "N/A"
             macd_trend = "BULLISH" if self.macd_histogram and self.macd_histogram > 0 else "BEARISH"
-            lines.append(f"MACD: {self.macd:.4f}  |  Signal: {self.macd_signal:.4f}  |  Histogram: {self.macd_histogram:.4f} — {macd_trend}")
+            lines.append(f"MACD: {self.macd:.4f}  |  Signal: {sig_str}  |  Histogram: {hist_str} -- {macd_trend}")
 
         if self.bbands_upper is not None:
+            mid_str = f"${self.bbands_middle:.2f}" if self.bbands_middle is not None else "N/A"
+            low_str = f"${self.bbands_lower:.2f}" if self.bbands_lower is not None else "N/A"
             bb_pos = "NEAR UPPER BAND" if self.current_price > self.bbands_upper * 0.98 else \
-                     "NEAR LOWER BAND" if self.current_price < self.bbands_lower * 1.02 else "WITHIN BANDS"
-            lines.append(f"Bollinger Bands: Upper=${self.bbands_upper:.2f}  Mid=${self.bbands_middle:.2f}  Lower=${self.bbands_lower:.2f} — {bb_pos}")
+                     "NEAR LOWER BAND" if self.bbands_lower and self.current_price < self.bbands_lower * 1.02 else "WITHIN BANDS"
+            lines.append(f"Bollinger Bands: Upper=${self.bbands_upper:.2f}  Mid={mid_str}  Lower={low_str} -- {bb_pos}")
 
         if self.atr_14 is not None:
             lines.append(f"ATR(14): ${self.atr_14:.2f} (volatility measure)")
 
         if self.stoch_k is not None:
+            d_str = f"{self.stoch_d:.1f}" if self.stoch_d is not None else "N/A"
             stoch_label = "OVERSOLD" if self.stoch_k < 20 else "OVERBOUGHT" if self.stoch_k > 80 else "NEUTRAL"
-            lines.append(f"Stochastic: %K={self.stoch_k:.1f}  %D={self.stoch_d:.1f} — {stoch_label}")
+            lines.append(f"Stochastic: %K={self.stoch_k:.1f}  %D={d_str} -- {stoch_label}")
 
         if self.obv is not None:
             lines.append(f"OBV: {self.obv:,.0f}")

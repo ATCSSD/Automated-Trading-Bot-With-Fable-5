@@ -125,6 +125,47 @@
         </div>
     </div>
 </div>
+
+<!-- Daily Events Row -->
+<div class="card event-card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>Daily Events & Sentiment Feed</h3>
+        <span class="badge">polymarket, sec, fed, bloomberg, bbc, x/twitter</span>
+    </div>
+    <div class="card-body">
+        {% if events %}
+        <div class="event-feed">
+            {% for event in events %}
+            <div class="event-item sentiment-{{ event.sentiment }}">
+                <div class="event-source-badge">{{ event.source }}</div>
+                <div class="event-details">
+                    <h4 class="event-title">
+                        {{ event.title }}
+                        {% if event.symbol %}
+                        <span class="event-symbol-badge">{{ event.symbol }}</span>
+                        {% endif %}
+                    </h4>
+                    {% if event.content %}
+                    <p class="event-content">{{ event.content }}</p>
+                    {% endif %}
+                </div>
+                <div class="event-meta">
+                    <span class="sentiment-pill {{ event.sentiment }}">{{ event.sentiment|upper }}</span>
+                    {% if event.url %}
+                    <a href="{{ event.url }}" target="_blank" class="event-link">Link ↗</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📰</span>
+            <p>No daily events recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}

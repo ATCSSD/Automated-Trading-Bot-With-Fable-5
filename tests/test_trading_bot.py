@@ -347,3 +347,29 @@ class TestMarketDataSnapshot:
         assert "$150.00" in text
         assert "RSI(14): 55.0" in text
         assert "NEUTRAL" in text  # RSI 55 is neutral
+
+
+# ── Event Aggregator Tests ────────────────────────────────────────────
+
+class TestEventAggregator:
+    """Tests for EventAggregator sentiment analysis and feed parsing helpers."""
+
+    def test_detect_basic_sentiment(self):
+        from src.data.event_aggregator import EventAggregator
+
+        agg = EventAggregator()
+
+        assert agg._detect_basic_sentiment("Market is bullish after FED cuts rates") == "positive"
+        assert agg._detect_basic_sentiment("Downgrade and loss predicted for the stock") == "negative"
+        assert agg._detect_basic_sentiment("AAPL plans new store opening in Seattle") == "neutral"
+
+    def test_extract_xml_tag(self):
+        from src.data.event_aggregator import EventAggregator
+
+        agg = EventAggregator()
+
+        xml = "<item><title>Test News Title</title><link>http://test.com</link></item>"
+        assert agg._extract_xml_tag(xml, "title") == "Test News Title"
+        assert agg._extract_xml_tag(xml, "link") == "http://test.com"
+        assert agg._extract_xml_tag(xml, "nonexistent") == ""
+

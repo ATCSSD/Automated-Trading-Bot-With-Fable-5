@@ -99,15 +99,16 @@ def log_signal_banner(symbol: str, signal: str, confidence: float, reasoning: st
         "HOLD": Colors.YELLOW,
     }
     color = colors.get(signal, Colors.WHITE)
-    emoji = {"BUY": "🟢", "SELL": "🔴", "HOLD": "🟡"}.get(signal, "⚪")
+    icon = {"BUY": "[BUY]", "SELL": "[SELL]", "HOLD": "[HOLD]"}.get(signal, "[?]")
 
     width = 60
     print()
-    print(f"{color}{'═' * width}{Colors.RESET}")
-    print(f"{color}{Colors.BOLD}  {emoji} {signal} SIGNAL — {symbol}  |  Confidence: {confidence:.0%}{Colors.RESET}")
-    print(f"{color}{'─' * width}{Colors.RESET}")
+    print(f"{color}{'=' * width}{Colors.RESET}")
+    print(f"{color}{Colors.BOLD}  {icon} {signal} SIGNAL -- {symbol}  |  Confidence: {confidence:.0%}{Colors.RESET}")
+    print(f"{color}{'-' * width}{Colors.RESET}")
     print(f"  {reasoning[:width - 4]}")
     if len(reasoning) > width - 4:
         print(f"  {reasoning[width - 4:2 * (width - 4)]}")
-    print(f"{color}{'═' * width}{Colors.RESET}")
+    print(f"{color}{'=' * width}{Colors.RESET}")
     print()
+

@@ -103,6 +103,19 @@ class Database:
             CREATE INDEX IF NOT EXISTS idx_signals_created ON signals(created_at);
             CREATE INDEX IF NOT EXISTS idx_trades_symbol ON trades(symbol);
             CREATE INDEX IF NOT EXISTS idx_trades_status ON trades(status);
+
+            CREATE TABLE IF NOT EXISTS daily_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT,
+                url TEXT,
+                symbol TEXT,
+                sentiment TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_daily_events_created ON daily_events(created_at);
+            CREATE INDEX IF NOT EXISTS idx_daily_events_symbol ON daily_events(symbol);
         """)
 
         self.conn.commit()
@@ -274,6 +287,58 @@ class Database:
             "open_trades": open_trades,
             "total_realized_pnl": total_pnl,
         }
+
+    # ── Daily Event Operations ────────────────────────────────────────
+
+    def save_daily_event(self, event_data: dict) -> int:
+        """Save a daily event and return its ID (ignores duplicates in last 24h)."""
+        cursor = self.conn.cursor()
+        # Check duplicate in the last 24 hours
+        cursor.execute(
+            "SELECT id FROM daily_events WHERE title = ? AND source = ? AND created_at > datetime('now', '-1 day')",
+            (event_data["title"], event_data["source"]),
+        )
+        existing = cursor.fetchone()
+        if existing:
+            return existing[0]
+
+        cursor.execute(
+            """INSERT INTO daily_events (source, title, content, url, symbol, sentiment)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                event_data["source"],
+                event_data["title"],
+                event_data.get("content", ""),
+                event_data.get("url", ""),
+                event_data.get("symbol"),
+                event_data.get("sentiment", "neutral"),
+            ),
+        )
+        self.conn.commit()
+        return cursor.lastrowid
+
+    def get_recent_daily_events(self, limit: int = 50, symbol: Optional[str] = None) -> list[dict]:
+        """Get recent daily events, optionally filtered by symbol."""
+        cursor = self.conn.cursor()
+        if symbol:
+            cursor.execute(
+                "SELECT * FROM daily_events WHERE symbol = ? ORDER BY created_at DESC LIMIT ?",
+                (symbol, limit),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM daily_events ORDER BY created_at DESC LIMIT ?", (limit,)
+            )
+        return [dict(row) for row in cursor.fetchall()]
+
+    def clear_old_events(self, days: int = 7):
+        """Delete events older than specified days."""
+        cursor = self.conn.cursor()
+        cursor.execute(
+            "DELETE FROM daily_events WHERE created_at < datetime('now', ?)",
+            (f"-{days} days",),
+        )
+        self.conn.commit()
 
     def close(self):
         """Close database connection."""

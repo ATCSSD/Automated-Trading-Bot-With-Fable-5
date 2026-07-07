@@ -49,6 +49,9 @@ class TradingBot:
         self.portfolio = Portfolio()
         self.db = Database()
 
+        from src.data.event_aggregator import EventAggregator
+        self.event_aggregator = EventAggregator()
+
         # Load account info if using Alpaca
         if self.mode in ("paper-trade", "live-trade"):
             account = self.executor.get_account_info()
@@ -60,9 +63,19 @@ class TradingBot:
 
     def run_cycle(self):
         """Run one full signal generation + execution cycle for all watchlist symbols."""
-        logger.info(f"{'─' * 50}")
+        logger.info(f"{'-' * 50}")
         logger.info(f"Starting signal cycle at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        logger.info(f"{'─' * 50}")
+        logger.info(f"{'-' * 50}")
+
+        # Fetch external events daily
+        logger.info("Fetching daily events from external sources (Polymarket, SEC, Fed, BBC, Bloomberg, X)...")
+        try:
+            external_events = self.event_aggregator.aggregate_all_events(settings.WATCHLIST)
+            for event in external_events:
+                self.db.save_daily_event(event)
+        except Exception as e:
+            logger.warning(f"Failed to fetch external events: {e}")
+            external_events = []
 
         portfolio_context = self.portfolio.get_portfolio_context()
         signals_generated = 0
@@ -78,10 +91,17 @@ class TradingBot:
                     logger.warning(f"Skipping {symbol} — no data available")
                     continue
 
+                # Filter events relevant to this symbol or macro events
+                symbol_events = [
+                    ev for ev in external_events
+                    if ev.get("symbol") == symbol or ev.get("symbol") is None
+                ]
+
                 # 2. Generate AI signal
                 signal = self.signal_generator.generate_signal(
                     snapshot=snapshot,
                     portfolio_context=portfolio_context,
+                    external_events=symbol_events,
                 )
 
                 if not signal:
@@ -167,10 +187,10 @@ class TradingBot:
         )
 
         # Summary
-        logger.info(f"\n{'═' * 50}")
+        logger.info(f"\n{'=' * 50}")
         logger.info(f"Cycle complete: {signals_generated} signals generated, {signals_executed} executed")
         logger.info(f"Portfolio: ${self.portfolio.total_value:,.2f} | Exposure: {self.portfolio.exposure_pct:.1f}%")
-        logger.info(f"{'═' * 50}\n")
+        logger.info(f"{'=' * 50}\n")
 
     def run_scheduled(self):
         """Run the bot on a schedule."""
@@ -218,7 +238,7 @@ class TradingBot:
         """Clean shutdown."""
         logger.info("Shutting down...")
         self.db.close()
-        logger.info("Goodbye! 👋")
+        logger.info("Goodbye!")
 
 
 def main():
@@ -255,13 +275,13 @@ def main():
 
     # Print banner
     print(f"""
-    ╔══════════════════════════════════════════════════════╗
-    ║   🤖 Automated Trading Bot with Claude AI (Fable 5) ║
-    ║   ──────────────────────────────────────────────     ║
-    ║   Mode: {(args.mode or settings.TRADING_MODE):<20s}                ║
-    ║   Watchlist: {', '.join(settings.WATCHLIST[:4]):<38s} ║
-    ║   Interval: Every {settings.SIGNAL_INTERVAL} min                        ║
-    ╚══════════════════════════════════════════════════════╝
+    +------------------------------------------------------+
+    |   Automated Trading Bot with Claude AI (Fable 5)     |
+    |------------------------------------------------------|
+    |   Mode: {(args.mode or settings.TRADING_MODE):<20s}                |
+    |   Watchlist: {', '.join(settings.WATCHLIST[:4]):<38s} |
+    |   Interval: Every {settings.SIGNAL_INTERVAL} min                        |
+    +------------------------------------------------------+
     """)
 
     # Initialize and run

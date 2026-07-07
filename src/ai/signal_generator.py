@@ -97,6 +97,7 @@ class SignalGenerator:
         snapshot: MarketSnapshot,
         portfolio_context: str = "",
         include_news: bool = True,
+        external_events: list[dict] = None,
     ) -> Optional[TradingSignal]:
         """
         Generate a trading signal for a market snapshot.
@@ -105,6 +106,7 @@ class SignalGenerator:
             snapshot: MarketSnapshot with price data and indicators
             portfolio_context: Current portfolio state text
             include_news: Whether to fetch and include news sentiment
+            external_events: Additional macro/external events from various sources
 
         Returns:
             TradingSignal or None on failure
@@ -120,6 +122,14 @@ class SignalGenerator:
             if include_news:
                 articles = self.news_fetcher.get_news_for_symbol(snapshot.symbol)
                 news_text = self.news_fetcher.format_for_ai(articles)
+
+            if external_events:
+                news_text += "\n\n=== External Events & Macro Sentiment ==="
+                for idx, ev in enumerate(external_events, 1):
+                    sym_info = f" (Ticker: {ev['symbol']})" if ev.get("symbol") else ""
+                    news_text += f"\n{idx}. [{ev['source']}] {ev['title']}{sym_info}"
+                    news_text += f"\n   Content: {ev.get('content', '')}"
+                    news_text += f"\n   Sentiment: {ev.get('sentiment', 'neutral').upper()}"
 
             # Build prompt
             prompt = build_analysis_prompt(

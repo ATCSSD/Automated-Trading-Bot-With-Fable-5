@@ -57,14 +57,14 @@ def main():
     symbols = args.symbols.split(",") if args.symbols else [args.symbol]
 
     print(f"""
-    ╔══════════════════════════════════════════════════════╗
-    ║            📊 Backtest Runner (Fable 5)              ║
-    ║   ──────────────────────────────────────────────     ║
-    ║   Symbols: {', '.join(symbols):<40s} ║
-    ║   Period: {args.period:<42s} ║
-    ║   Capital: ${args.capital:>10,.2f}                            ║
-    ║   AI Mode: {'ON (Claude)' if args.use_ai else 'OFF (Technical rules)':<37s}    ║
-    ╚══════════════════════════════════════════════════════╝
+    +------------------------------------------------------+
+    |            Backtest Runner (Fable 5)                  |
+    |------------------------------------------------------|
+    |   Symbols: {', '.join(symbols):<40s} |
+    |   Period: {args.period:<42s} |
+    |   Capital: ${args.capital:>10,.2f}                            |
+    |   AI Mode: {'ON (Claude)' if args.use_ai else 'OFF (Technical rules)':<37s}    |
+    +------------------------------------------------------+
     """)
 
     signal_generator = None
